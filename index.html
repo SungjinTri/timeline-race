@@ -1,23 +1,175 @@
 <!doctype html>
 <html lang="th">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>แข่งข้ามเวลา · ออนไลน์</title>
 <link rel="stylesheet" href="./style.css">
+</head>
+<body class="is-lobby-view">
+<header class="lobby-topbar">
+  <div class="lobby-topbar-inner">
+    <div class="lobby-brand">
+      <div class="lobby-brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 17C7 17 8 7 12 7C16 7 16 14 20 14"></path>
+          <polyline points="17 11 20 14 17 17"></polyline>
+          <circle cx="5" cy="17" r="2" fill="currentColor"></circle>
+        </svg>
+      </div>
+      <div class="lobby-brand-text">
+        <strong class="lobby-brand-title">แข่งข้ามเวลา</strong>
+        <span class="lobby-brand-sub">แผนที่เดินทางข้ามยุค · ออนไลน์ 4–8 คน</span>
+      </div>
+    </div>
+    <div class="lobby-topbar-actions">
+      <button type="button" id="btn-scoreboard-top" class="btn-scoreboard-trigger" hidden aria-haspopup="dialog" aria-controls="scoreboard-modal">📊 คะแนน</button>
+      <button type="button" id="lobby-mute" class="lobby-mute-btn" aria-pressed="false">🔊 เสียง: เปิด</button>
+    </div>
+  </div>
+</header>
+
 <main>
-<section id="home">
-<small>ออนไลน์ · 4–8 คน</small><h1>แข่งข้ามเวลา</h1>
-<label>ชื่อผู้เล่น<input id="nick" maxlength="24" autocomplete="off"></label>
-<label>หมวดสำหรับห้องใหม่<select id="topic"><option value="all">ไทยและโลก</option><option value="thai">ไทย</option><option value="world">โลก</option></select></label>
-<button id="create">สร้างห้อง</button>
-<hr>
-<label>รหัสห้อง<input id="code" maxlength="6" placeholder="ABC234"></label>
-<button id="join">เข้าห้อง</button>
+<section id="home" class="lobby-home">
+  <div class="lobby-hero">
+    <div class="lobby-hero-copy">
+      <small class="lobby-kicker">ออนไลน์ · 4–8 คน · เส้นทาง 40 ช่อง</small>
+      <h1>แข่งข้ามเวลา</h1>
+      <p class="lobby-hero-desc">ทายปี เรียงเวลา ประชันไหวพริบ พุ่งผ่าน 4 ยุคสู่เส้นชัยช่อง 40 พร้อมจุดดวลพิเศษช่อง 20 และ 30</p>
+    </div>
+
+    <div class="lobby-hero-art" aria-hidden="true">
+      <svg class="lobby-route-svg" viewBox="0 0 640 88" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="6" width="154" height="76" rx="14" fill="#FFF9E8"/>
+        <rect x="164" y="6" width="154" height="76" rx="14" fill="#EFFEF9"/>
+        <rect x="324" y="6" width="154" height="76" rx="14" fill="#F1F7FF"/>
+        <rect x="484" y="6" width="152" height="76" rx="14" fill="#F7F3FF"/>
+        <path d="M28 54 C110 20, 175 76, 260 44 C345 12, 420 74, 515 40 C555 26, 588 32, 610 42" stroke="#D9CCB4" stroke-width="14" stroke-linecap="round"/>
+        <path d="M28 54 C110 20, 175 76, 260 44 C345 12, 420 74, 515 40 C555 26, 588 32, 610 42" stroke="#FFFDF7" stroke-width="9" stroke-linecap="round"/>
+        <path d="M28 54 C110 20, 175 76, 260 44 C345 12, 420 74, 515 40 C555 26, 588 32, 610 42" stroke="#E2D7C3" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round"/>
+        <circle cx="28" cy="54" r="10" fill="#1A2234" stroke="#FFFFFF" stroke-width="2.5"/>
+        <circle cx="136" cy="41" r="9" fill="#EF4444" stroke="#FFFFFF" stroke-width="2.5"/>
+        <rect x="242" y="36" width="17" height="17" rx="5" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5"/>
+        <polygon points="364,34 373,39 373,49 364,54 355,49 355,39" fill="#10B981" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M476 41 H492 V50 C492 54.5 487.5 57.5 484 59 C480.5 57.5 476 54.5 476 50 Z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="608" cy="42" r="12" fill="#FACC15" stroke="#E11D48" stroke-width="2.8"/>
+        <text x="608" y="46" text-anchor="middle" font-size="10" font-weight="900" fill="#1A2234">40</text>
+      </svg>
+    </div>
+
+    <div class="lobby-era-preview" aria-label="4 ยุคบนกระดาน">
+      <span class="lobby-era-chip lobby-era-chip--1">1–10 ยุครุ่งอรุณ</span>
+      <span class="lobby-era-chip lobby-era-chip--2">11–20 ยุคสำรวจ</span>
+      <span class="lobby-era-chip lobby-era-chip--3">21–30 ยุคประดิษฐ์</span>
+      <span class="lobby-era-chip lobby-era-chip--4">31–39 ยุคเชื่อมต่อ</span>
+      <span class="lobby-era-chip lobby-era-chip--duel">⚔ 20 &amp; 30 ดวลพิเศษ</span>
+    </div>
+  </div>
+
+  <div class="lobby-card lobby-profile-card">
+    <div class="lobby-card-head">
+      <span class="lobby-step-badge">1</span>
+      <div>
+        <h2 class="lobby-card-title">ตั้งชื่อนักเดินทาง</h2>
+        <p class="lobby-card-sub">ใช้ได้ทั้งสร้างห้องใหม่และเข้าห้องของเพื่อน</p>
+      </div>
+    </div>
+    <label class="lobby-field" for="nick">
+      <span class="lobby-label">ชื่อผู้เล่น</span>
+      <input id="nick" class="lobby-input" maxlength="24" autocomplete="off" placeholder="เช่น ฟ้า, ต้น, มิ้นท์">
+    </label>
+  </div>
+
+  <div class="lobby-home-grid">
+    <div class="lobby-card lobby-card--create">
+      <div class="lobby-card-head">
+        <span class="lobby-step-badge lobby-step-badge--primary">2A</span>
+        <div>
+          <h2 class="lobby-card-title">สร้างห้องใหม่</h2>
+          <p class="lobby-card-sub">เลือกหมวดการ์ดแล้วส่งรหัสให้เพื่อน</p>
+        </div>
+      </div>
+
+      <div class="lobby-field">
+        <span class="lobby-label" id="topic-label">หมวดสำหรับห้องใหม่</span>
+        <div class="lobby-topic-pills" role="group" aria-labelledby="topic-label">
+          <button type="button" class="lobby-topic-pill is-active" data-topic-pill="all" aria-pressed="true">★◎ ไทยและโลก</button>
+          <button type="button" class="lobby-topic-pill" data-topic-pill="thai" aria-pressed="false">★ ไทย</button>
+          <button type="button" class="lobby-topic-pill" data-topic-pill="world" aria-pressed="false">◎ โลก</button>
+        </div>
+        <select id="topic" class="lobby-select-sr" aria-labelledby="topic-label" tabindex="-1">
+          <option value="all">ไทยและโลก</option>
+          <option value="thai">ไทย</option>
+          <option value="world">โลก</option>
+        </select>
+      </div>
+
+      <button type="button" id="create" class="lobby-btn lobby-btn--primary lobby-btn--lg">✨ สร้างห้อง</button>
+    </div>
+
+    <div class="lobby-card lobby-card--join">
+      <div class="lobby-card-head">
+        <span class="lobby-step-badge lobby-step-badge--secondary">2B</span>
+        <div>
+          <h2 class="lobby-card-title">เข้าห้องด้วยรหัส</h2>
+          <p class="lobby-card-sub">กรอกรหัส 6 ตัวที่ได้รับจากโฮสต์</p>
+        </div>
+      </div>
+
+      <label class="lobby-field" for="code">
+        <span class="lobby-label">รหัสห้อง 6 ตัว</span>
+        <input id="code" class="lobby-input lobby-input--code" maxlength="6" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      </label>
+
+      <button type="button" id="join" class="lobby-btn lobby-btn--secondary lobby-btn--lg">🎟 เข้าห้อง</button>
+    </div>
+  </div>
 </section>
+
 <output></output><section id="play"></section>
 <p role="alert" class="error"></p>
-<button hidden id="leave" class="alt">กลับหน้าแรก</button>
+<button hidden id="leave" class="alt">ออกจากห้อง</button>
 </main>
+
+<!-- Scoreboard Overlay Panel (Opens over gameplay/board, closeable, mobile-friendly) -->
+<div id="scoreboard-modal" class="scoreboard-overlay" role="dialog" aria-modal="true" aria-labelledby="scoreboard-modal-title" hidden>
+  <div id="scoreboard-backdrop" class="scoreboard-backdrop"></div>
+  <div class="scoreboard-sheet">
+    <div class="scoreboard-head">
+      <div>
+        <span class="badge badge-topic-thai" style="margin-bottom:4px">กระดานคะแนน</span>
+        <h2 id="scoreboard-modal-title" class="section-title">ตารางอันดับผู้เล่น</h2>
+        <p class="section-desc">ถึงช่อง 40 ก่อนชนะทันที • ผ่านช่อง 20 และ 30 เกิดดวล 2 อันดับท้าย</p>
+      </div>
+      <button type="button" id="btn-close-scoreboard" class="btn btn-ghost btn-sm scoreboard-close-btn" aria-label="ปิดกระดานคะแนน">
+        ✕ ปิด
+      </button>
+    </div>
+
+    <div class="scoreboard-table-wrap">
+      <table class="scoreboard-table" aria-label="ตารางอันดับผู้เล่นปัจจุบัน">
+        <thead>
+          <tr>
+            <th scope="col">อันดับ</th>
+            <th scope="col">ผู้เล่น</th>
+            <th scope="col">สีหมาก</th>
+            <th scope="col">ช่องปัจจุบัน</th>
+            <th scope="col">ถึงเส้นชัย</th>
+            <th scope="col">รอบล่าสุด</th>
+          </tr>
+        </thead>
+        <tbody id="scoreboard-tbody"></tbody>
+      </table>
+    </div>
+
+    <div id="standings-duel-box" class="standings-duel-box"></div>
+  </div>
+</div>
+
+<div id="lobby-toast" class="lobby-toast" role="status" aria-live="polite"></div>
+
 <script src="./vendor/supabase.js"></script>
+<script src="./audio.js"></script>
 <script type="module" src="./main.mjs"></script>
+</body>
 </html>
