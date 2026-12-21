@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แข่งข้ามเวลา · ออนไลน์</title>
+<link rel="stylesheet" href="./style.css">
+<main>
+<section id="home">
+<small>ออนไลน์ · 4–8 คน</small><h1>แข่งข้ามเวลา</h1>
+<label>ชื่อผู้เล่น<input id="nick" maxlength="24" autocomplete="off"></label>
+<label>หมวดสำหรับห้องใหม่<select id="topic"><option value="all">ไทยและโลก</option><option value="thai">ไทย</option><option value="world">โลก</option></select></label>
+<button id="create">สร้างห้อง</button>
+<hr>
+<label>รหัสห้อง<input id="code" maxlength="6" placeholder="ABC234"></label>
+<button id="join">เข้าห้อง</button>
+</section>
+<output></output><section id="play"></section>
+<p role="alert" class="error"></p>
+<button hidden id="leave" class="alt">กลับหน้าแรก</button>
+</main>
+<script src="./vendor/supabase.js"></script>
+<script type="module" src="./main.mjs"></script>
+</html>
