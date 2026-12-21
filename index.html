@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>แข่งข้ามเวลา · ออนไลน์</title>
 <link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./dark.css">
+<script>document.documentElement.dataset.theme=localStorage.getItem('timeline.theme')==='dark'?'dark':'light'</script>
 </head>
 <body class="is-lobby-view">
 <header class="lobby-topbar">
@@ -23,7 +25,9 @@
       </div>
     </div>
     <div class="lobby-topbar-actions">
-      <button type="button" id="btn-scoreboard-top" class="btn-scoreboard-trigger" hidden aria-haspopup="dialog" aria-controls="scoreboard-modal">📊 คะแนน</button>
+      <button type="button" id="btn-scoreboard-top" class="btn-scoreboard-trigger" hidden aria-haspopup="dialog" aria-controls="scoreboard-modal">📊<span class="tb-lbl"> คะแนน</span></button>
+      <button type="button" id="btn-board-top" class="btn-scoreboard-trigger" hidden>🗺️<span class="tb-lbl"> กระดาน</span></button>
+      <button type="button" id="btn-theme" class="lobby-mute-btn" aria-pressed="false" title="สลับธีมมืด/สว่าง">🌙<span class="tb-lbl"> ธีมมืด</span></button>
       <button type="button" id="lobby-mute" class="lobby-mute-btn" aria-pressed="false">🔊 เสียง: เปิด</button>
     </div>
   </div>
@@ -63,7 +67,9 @@
       <div class="m3-label" id="topic-label">เลือกหมวดการ์ด (เลือกได้หลายหมวด)</div>
       <div class="m3-cats" role="group" aria-labelledby="topic-label" data-create-cats></div>
       <select id="topic" class="lobby-select-sr" tabindex="-1" aria-hidden="true"><option value="all">all</option></select>
-      <p class="m3-hint">เปลี่ยนหมวดได้อีกในห้องรอ · เริ่มได้เมื่อมีอย่างน้อย 2 คน</p>
+      <div class="m3-label" id="time-label">เวลาตอบต่อรอบ</div>
+      <div class="m3-times" role="group" aria-labelledby="time-label" data-create-time></div>
+      <p class="m3-hint">เปลี่ยนหมวดและเวลาได้อีกในห้องรอ · เริ่มได้เมื่อมีอย่างน้อย 2 คน</p>
       <div class="m3-row m3-row--end"><button type="button" id="create" class="m3-btn">สร้างห้อง →</button></div>
     </div>
   </div>

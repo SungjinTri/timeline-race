@@ -4,7 +4,7 @@
    ========================================================================== */
 
 import { avatarOf, pieceHtml } from './avatars.mjs'
-import { CATS, ALL_CATS, catButtonsHtml, toggleCat } from './cats.mjs'
+import { CATS, ALL_CATS, catButtonsHtml, toggleCat, timeButtonsHtml } from './cats.mjs'
 
 const MIN_PLAYERS = 2
 const MAX_PLAYERS = 8
@@ -200,7 +200,7 @@ function syncMuteButton(btn) {
   const muted = Boolean(audio()?.isMuted())
   btn.classList.toggle('is-muted', muted)
   btn.setAttribute('aria-pressed', String(muted))
-  btn.textContent = muted ? '🔇 เสียง: ปิด' : '🔊 เสียง: เปิด'
+  btn.innerHTML = muted ? '🔇<span class="tb-lbl"> เสียง: ปิด</span>' : '🔊<span class="tb-lbl"> เสียง: เปิด</span>'
 }
 
 /**
@@ -267,7 +267,7 @@ function buildLobbySignature(s) {
     .sort((a, b) => (a.seat ?? 0) - (b.seat ?? 0))
     .map(p => [p.seat, p.name, p.host ? 1 : 0, p.online ? 1 : 0, p.avatar || ''].join(':'))
     .join('|')
-  return [s.code, s.topic ?? '', (s.cats || []).join(','), s.me, s.n, playersSig].join('#')
+  return [s.code, s.topic ?? '', (s.cats || []).join(','), s.tpct ?? 100, s.me, s.n, playersSig].join('#')
 }
 
 function el(tag, className, text) {
@@ -553,9 +553,22 @@ function renderSettingsCard(s, isHost, onSettings) {
     current = next
     audio()?.uiClick()
     box.innerHTML = catButtonsHtml(current, false)
-    onSettings?.(current)
+    onSettings?.({ cats: current })
   }
   card.append(box)
+  let tpct = s.tpct ?? 100
+  card.append(el('div', 'm3-label', 'เวลาตอบต่อรอบ (ดวล: ปกติ 15 วิ ต่อตา ปรับตามสัดส่วนเดียวกัน)'))
+  const tbox = el('div', 'm3-times')
+  tbox.innerHTML = timeButtonsHtml(tpct, !isHost)
+  tbox.onclick = e => {
+    const b = e.target.closest('[data-tpct]')
+    if (!b || !isHost || Number(b.dataset.tpct) === tpct) return
+    tpct = Number(b.dataset.tpct)
+    audio()?.uiClick()
+    tbox.innerHTML = timeButtonsHtml(tpct, false)
+    onSettings?.({ tpct: String(tpct) })
+  }
+  card.append(tbox)
   card.append(el('p', 'm3-hint', 'จบเกมแล้ว ปุ่ม "กลับห้องรอ" จะพาทุกคนกลับมาหน้านี้ เปลี่ยนหมวดแล้วเริ่มใหม่ได้เลย'))
   return card
 }

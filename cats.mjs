@@ -19,3 +19,16 @@ export function toggleCat(list, key) {
   if (list.includes(key)) return list.length > 1 ? list.filter(k => k !== key) : null
   return ALL_CATS.filter(k => k === key || list.includes(k))
 }
+
+// Answer time for the room: percent of normal (normal = 35 s, duel turn 15 s); 0 = no limit
+export const TIMES = [
+  { v: 100, label: 'ปกติ', sub: '35 วิ' },
+  { v: 150, label: '+50%', sub: '53 วิ' },
+  { v: 200, label: '×2', sub: '70 วิ' },
+  { v: 300, label: '×3', sub: '105 วิ' },
+  { v: 0, label: 'ไม่จำกัด', sub: 'ส่งครบแล้วเฉลย' }
+]
+export function timeButtonsHtml(selected, disabled = false) {
+  return TIMES.map(t => '<button type="button" class="m3-time' + (t.v === selected ? ' is-active' : '') + '" data-tpct="' + t.v + '"' +
+    (disabled ? ' disabled' : '') + ' aria-pressed="' + (t.v === selected) + '"><b>' + t.label + '</b><small>' + t.sub + '</small></button>').join('')
+}

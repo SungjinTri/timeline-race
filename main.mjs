@@ -1,7 +1,7 @@
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './supabase-config.mjs'
 import {showLobbyToast,initLobbyShell,setLobbyMode,renderLobbyRoom,resetLobbyRoomCache} from './lobby-ui.mjs'
-import {initHome,requireName,getAvatar,getCreateCats} from './home.mjs'
-import {maybePlayIntro,trackPositions,stopIntro} from './intro.mjs'
+import {initHome,requireName,getAvatar,getCreateCats,getCreateTpct} from './home.mjs'
+import {maybePlayIntro,trackPositions,stopIntro,showBoard} from './intro.mjs'
 import {initGameShell,renderGameScreen,resetGameUiCache,updateGameClock} from './game-ui.mjs'
 const $=s=>document.querySelector(s)
 const play=$('#play'),error=$('.error'),clock=$('output')
@@ -25,7 +25,7 @@ function render(s){
  if(s.phase==='lobby'){
   resetGameUiCache()
   play.dataset.id=id
-  renderLobbyRoom(play,s,{onStart:()=>call('start',{n:s.n}),onSettings:cats=>call('settings',{cats})})
+  renderLobbyRoom(play,s,{onStart:()=>call('start',{n:s.n}),onSettings:args=>call('settings',args)})
   return
  }
  resetLobbyRoomCache()
@@ -83,7 +83,7 @@ for(const action of ['join','create'])$('#'+action).onclick=()=>{
  const name=requireName(),code=$('#code').value.trim().toUpperCase()
  if(!name){error.textContent='ตั้งชื่อก่อนเข้าเล่น';return}
  if(action==='join'&&code.length!==6){error.textContent='รหัสห้องต้องมี 6 ตัว';return}
- call(action,{name,code,topic:$('#topic').value,avatar:getAvatar(),...(action==='create'?{cats:getCreateCats()}:{})})
+ call(action,{name,code,topic:$('#topic').value,avatar:getAvatar(),...(action==='create'?{cats:getCreateCats(),tpct:String(getCreateTpct())}:{})})
 }
 $('#leave').onclick=async()=>{
  if(leaving||!room||!window.confirm('ออกจากห้องหรือไม่? หากเริ่มเกมแล้วจะกลับเข้าห้องนี้ไม่ได้'))return
@@ -93,6 +93,11 @@ $('#leave').onclick=async()=>{
 }
 initLobbyShell()
 play.addEventListener("click",e=>{if(e.target.closest("[data-edit-answer]")&&state?.phase==="answer"){editing=state.room+":"+state.n;render(state)}})
+$("#btn-board-top").onclick=()=>state&&showBoard(state)
+// Dark/light theme, remembered on this device
+const applyTheme=dark=>{if(document.documentElement)document.documentElement.dataset.theme=dark?"dark":"light";const b=$("#btn-theme");b.setAttribute("aria-pressed",String(dark));b.innerHTML=dark?'☀️<span class="tb-lbl"> ธีมสว่าง</span>':'🌙<span class="tb-lbl"> ธีมมืด</span>'}
+applyTheme(localStorage.getItem("timeline.theme")==="dark")
+$("#btn-theme").onclick=()=>{const dark=document.documentElement?.dataset.theme!=="dark";localStorage.setItem("timeline.theme",dark?"dark":"light");applyTheme(dark)}
 $("#m3-lb-tab").onclick=()=>document.getElementById("btn-scoreboard-top")?.click()
 initHome()
 initGameShell()

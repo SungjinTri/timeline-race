@@ -1,5 +1,5 @@
 // Home screens: menu, character, create room, join room.
-import { ALL_CATS, catButtonsHtml, toggleCat } from './cats.mjs'
+import { ALL_CATS, catButtonsHtml, toggleCat, timeButtonsHtml } from './cats.mjs'
 import { ICONS, ICON_KEYS, COLORS, loadProfile, saveProfile, avatarValue, pieceHtml } from './avatars.mjs'
 
 const profile = loadProfile()
@@ -37,6 +37,9 @@ function drawCreateCats() {
   if (box) box.innerHTML = catButtonsHtml(createCats)
 }
 export function getCreateCats() { return [...createCats] }
+let createTpct = 100
+function drawCreateTime() { const box = q('[data-create-time]'); if (box) box.innerHTML = timeButtonsHtml(createTpct) }
+export function getCreateTpct() { return createTpct }
 
 export function getAvatar() { return avatarValue(profile) }
 
@@ -58,6 +61,8 @@ export function initHome() {
   document.addEventListener('click', e => {
     const go = e.target.closest('[data-go-view]')
     if (go) { audio()?.uiClick?.(); showView(go.dataset.goView); return }
+    const tb = e.target.closest('[data-create-time] [data-tpct]')
+    if (tb) { createTpct = Number(tb.dataset.tpct); drawCreateTime(); audio()?.uiClick?.(); return }
     const cat = e.target.closest('[data-create-cats] [data-cat]')
     if (cat) { const next = toggleCat(createCats, cat.dataset.cat); if (next) { createCats = next; drawCreateCats(); audio()?.uiClick?.() } return }
     const ic = e.target.closest('[data-icon]')
@@ -80,6 +85,7 @@ export function initHome() {
   })
   drawChar()
   drawCreateCats()
+  drawCreateTime()
   try {
     if (new URLSearchParams(location.search).get('code')) showView(profile.name ? 'join' : 'char')
     else if (!profile.name) showView('char')

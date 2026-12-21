@@ -54,7 +54,7 @@ export const MODE_INSTRUCTIONS = {
   gap: 'ทายจำนวนปีที่ห่างกันของ 2 เหตุการณ์ (1–4 หลัก) ใกล้สุดรับ +4 ช่อง',
   order: 'เรียง 4 เหตุการณ์จากเก่าสุด → ใหม่สุด ถูกตำแหน่งละ +1 ช่อง (ลากหรือแตะ 2 ใบเพื่อสลับ)',
   ranges: 'จับคู่เหตุการณ์ทั้ง 4 ใบกับช่วงเวลาหมายเลข 0–9 ถูกใบละ +1 ช่อง (สูงสุด 4 ช่อง)',
-  duel: 'ผลัดกันทายปี ค.ศ. 4 หลัก ครั้งละ 10 วินาที ระบบบอกมากกว่า/น้อยกว่า ทายตรงปีพุ่ง +6 ช่อง!'
+  duel: 'ผลัดกันทายปี ค.ศ. 4 หลัก ครั้งละ 15 วินาที ระบบบอกมากกว่า/น้อยกว่า ทายตรงปีพุ่ง +6 ช่อง!'
 }
 
 const CARD_LETTERS = ['A', 'B', 'C', 'D']
@@ -127,6 +127,8 @@ function setGameViewChrome(inGame, s) {
   document.body.classList.toggle('is-game-view', Boolean(inGame))
   const scoreTopBtn = document.getElementById('btn-scoreboard-top')
   if (scoreTopBtn) scoreTopBtn.hidden = !inGame
+  const boardTopBtn = document.getElementById('btn-board-top')
+  if (boardTopBtn) boardTopBtn.hidden = !inGame
 
   const brandSub = document.querySelector('.lobby-brand-sub')
   if (brandSub) {
@@ -285,12 +287,20 @@ function bindCardImageFallbacks(rootEl) {
 /* --------------------------------------------------------------------------
    Server-Synced SVG Ring Countdown Timer
    -------------------------------------------------------------------------- */
+// Seconds to answer (room setting tpct: percent of normal, 0 = no limit)
+export function roundSeconds(s) {
+  const tpct = s?.tpct ?? 100
+  if (tpct === 0) return Infinity
+  return Math.round((s?.phase === 'duel' ? 15 : 35) * tpct / 100)
+}
+const noLimit = s => s?.tpct === 0 && (s.phase === 'answer' || s.phase === 'duel')
 function getTimerMaxSeconds(s) {
   if (!s) return 35
-  if (s.phase === 'duel') return 10
   if (s.phase === 'reveal') return 15
-  return 35
+  const sec = roundSeconds(s)
+  return Number.isFinite(sec) ? sec : 3600
 }
+const turnSecText = s => noLimit(s) ? 'ไม่จำกัดเวลา' : roundSeconds(s) + ' วินาที'
 
 function renderTimerWidgetHtml(s, initialLabel = 'เวลาที่เหลือ') {
   const maxSec = getTimerMaxSeconds(s)
@@ -318,7 +328,7 @@ export function updateGameClock(left, s) {
   // The keypad can be several screens below the round header on a phone.
   const brand = document.querySelector('.lobby-brand-title')
   if (brand) brand.dataset.clock = left != null && ['answer','duel','reveal'].includes(s?.phase)
-    ? '⏱ ' + left + ' วิ' : ''
+    ? (noLimit(s) && left > 3 ? '⏱ ∞' : '⏱ ' + left + ' วิ') : ''
   const widget = document.getElementById('game-timer-widget')
   if (!widget || !s) return
 
@@ -331,6 +341,14 @@ export function updateGameClock(left, s) {
     return
   }
   widget.hidden = false
+  if (noLimit(s) && left > 3) {
+    widget.classList.remove('is-warn', 'is-danger')
+    if (digits) digits.textContent = '∞'
+    if (ring) ring.style.strokeDashoffset = '0'
+    if (status) status.textContent = s.phase === 'answer' && s.sent ? 'ส่งแล้ว รอเพื่อน' : 'ไม่จำกัดเวลา'
+    document.getElementById('m3-countdown')?.remove()
+    return
+  }
 
   const maxSec = parseInt(widget.getAttribute('data-timer-max'), 10) || getTimerMaxSeconds(s)
   const clamped = Math.min(maxSec, Math.max(0, left))
@@ -799,7 +817,106 @@ function wireNumericPad(scopeEl, { isGap, submitLabelFn, onCommit }) {
 /* --------------------------------------------------------------------------
    Mini-Game 4: Order (เรียงเวลา — 4 Horizontal Cards, Pointer Drag + Tap Swap)
    -------------------------------------------------------------------------- */
+/* Phone layout (prototype v5 option B): 4 slots on top, one big card in the middle, the list of all cards below.
+   Tap a list item to see it big; tap a slot (or drag the big card / a list item onto a slot) to place it. */
+function renderOrderPhone(parent, s, { onSubmit }) {
+  const cards = s.cards || []
+  const ids = cards.map((_, i) => CARD_LETTERS[i])
+  const prev = lastSubmittedByRound.get(s.room + ':' + s.n)
+  let slots = prev?.mode === 'order' && prev.value?.length === ids.length ? [...prev.value] : ids.map(() => null)
+  let focus = ids.find(id => !slots.includes(id)) || ids[0]
+  let locked = false
+  const panel = document.createElement('section')
+  panel.className = 'panel-card m3-op'
+  parent.append(panel)
+  const card = id => cards[ids.indexOf(id)]
+  const short = t => { t = String(t || ''); return t.length > 26 ? t.slice(0, 25) + '…' : t }
+  function place(id, i) {
+    if (locked || i < 0 || i >= slots.length) return
+    const from = slots.indexOf(id), there = slots[i]
+    if (from === i) { slots[i] = null; focus = id; draw(); return } // tap own slot: take it back
+    slots[i] = id
+    if (from >= 0) slots[from] = there        // moved between slots: swap
+    audio()?.cardDraw()
+    const next = ids.find(x => !slots.includes(x))
+    focus = there && from < 0 ? there : next || id
+    draw()
+  }
+  function draw() {
+    const left = ids.filter(x => !slots.includes(x)).length
+    const c = card(focus)
+    panel.innerHTML =
+      '<div class="m3-op-slots">' + slots.map((id, i) =>
+        '<button type="button" class="m3-op-slot' + (id ? ' is-on' : '') + (id && id === focus ? ' is-focus' : '') + '" data-slot="' + i + '">' +
+          '<small>' + (i === 0 ? '#1 เก่าสุด' : i === slots.length - 1 ? '#' + (i + 1) + ' ใหม่สุด' : '#' + (i + 1)) + '</small>' +
+          (id ? '<b>' + id + '</b><span>' + escapeHtml(short(card(id)?.title)) + '</span>' : '<i>แตะเพื่อวาง</i>') +
+        '</button>').join('') + '</div>' +
+      '<div class="m3-op-big" data-drag="' + focus + '">' +
+        '<div class="m3-op-tag"><b>' + focus + '</b>' + (slots.includes(focus) ? 'อยู่ช่อง #' + (slots.indexOf(focus) + 1) + ' · แตะช่องอื่นเพื่อย้าย' : 'แตะช่องด้านบนเพื่อวางใบนี้') + '</div>' +
+        renderCardMediaHtml(c, { showCredit: false }) +
+        '<h3 class="m3-op-title">' + escapeHtml(c?.title) + '</h3>' +
+      '</div>' +
+      '<div class="m3-op-list" role="list">' + ids.map(id => {
+        const at = slots.indexOf(id)
+        return '<button type="button" role="listitem" class="m3-op-item' + (id === focus ? ' is-focus' : '') + (at >= 0 ? ' is-placed' : '') + '" data-pick="' + id + '" data-drag="' + id + '">' +
+          '<b>' + id + '</b><span>' + escapeHtml(card(id)?.title) + '</span><em>' + (at >= 0 ? '#' + (at + 1) : 'ยังไม่วาง') + '</em></button>'
+      }).join('') + '</div>' +
+      '<div class="minigame-footer">' + renderSubmittedPillHtml(s) +
+        '<button type="button" id="btn-submit-order" class="btn btn-primary btn-lg"' + (locked ? ' disabled' : '') + '>' +
+          (locked ? 'กำลังส่งคำตอบ...' : left ? 'ส่งคำตอบ (เหลือ ' + left + ' ใบ เรียงตามรายการ)' : 'ส่งคำตอบ (ล็อกลำดับ)') + '</button></div>'
+    bindCardImageFallbacks(panel)
+  }
+  let drag = null
+  panel.addEventListener('pointerdown', e => {
+    const src = e.target.closest('[data-drag]')
+    if (!src || locked) return
+    drag = { id: src.dataset.drag, x: e.clientX, y: e.clientY, ghost: null }
+  })
+  window.addEventListener('pointermove', e => {
+    if (!drag) return
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 10) return
+      drag.ghost = document.createElement('div')
+      drag.ghost.className = 'm3-op-ghost'
+      drag.ghost.textContent = drag.id + ' · ' + short(card(drag.id)?.title)
+      document.body.append(drag.ghost)
+    }
+    drag.ghost.style.left = e.clientX + 'px'
+    drag.ghost.style.top = e.clientY + 'px'
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.m3-op-slot')
+    panel.querySelectorAll('.m3-op-slot').forEach(x => x.classList.toggle('is-over', x === over))
+  })
+  const endDrag = e => {
+    if (!drag) return
+    const d = drag; drag = null
+    if (!d.ghost) return
+    d.ghost.remove()
+    panel.dataset.dragged = '1'
+    const over = e.type === 'pointerup' && document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.m3-op-slot')
+    if (over) { focus = d.id; place(d.id, Number(over.dataset.slot)) } else draw()
+  }
+  window.addEventListener('pointerup', endDrag)
+  window.addEventListener('pointercancel', endDrag)
+  panel.addEventListener('click', async e => {
+    if (panel.dataset.dragged) { delete panel.dataset.dragged; return }
+    const slot = e.target.closest('[data-slot]')
+    if (slot) return place(focus, Number(slot.dataset.slot))
+    const pick = e.target.closest('[data-pick]')
+    if (pick) { focus = pick.dataset.pick; audio()?.uiClick(); return draw() }
+    if (!e.target.closest('#btn-submit-order') || locked) return
+    const rest = ids.filter(x => !slots.includes(x))
+    const orderStr = slots.map(x => x || rest.shift()).join('')
+    locked = true
+    draw()
+    lastSubmittedByRound.set(s.room + ':' + s.n, { mode: 'order', value: orderStr })
+    audio()?.yearLock()
+    try { await Promise.resolve(onSubmit(orderStr)) } finally { if (panel.isConnected) { locked = false; draw() } }
+  })
+  draw()
+}
+
 function renderOrderMinigame(parent, s, { onSubmit }) {
+  if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 720px)').matches) return renderOrderPhone(parent, s, { onSubmit })
   const items = (s.cards || []).map((card, i) => ({
     id: CARD_LETTERS[i],
     card
@@ -1156,7 +1273,12 @@ function renderRangesMinigame(parent, s, { onSubmit }) {
 
   panel.innerHTML =
     tableHtml +
-    '<div class="ranges-cards-grid">' + cardsHtml + '</div>' +
+    // One event at a time: tabs to jump, back/next buttons, auto-advance after a pick
+    '<div class="m3-rg-tabs" role="tablist">' + cards.map((_, i) =>
+      '<button type="button" role="tab" class="m3-rg-tab" data-rg-tab="' + i + '"><b>ใบ ' + CARD_LETTERS[i] + '</b><small data-rg-tab-val="' + i + '">ยังไม่เลือก</small></button>').join('') + '</div>' +
+    '<div class="ranges-cards-grid is-step">' + cardsHtml + '</div>' +
+    '<div class="m3-rg-nav"><button type="button" class="btn btn-ghost" data-rg-go="-1">← ใบก่อนหน้า</button>' +
+      '<span data-rg-count></span><button type="button" class="btn btn-ghost" data-rg-go="1">ใบถัดไป →</button></div>' +
     '<div class="minigame-footer ranges-footer">' +
       renderSubmittedPillHtml(s) +
       '<div class="ranges-footer-right">' +
@@ -1170,6 +1292,29 @@ function renderRangesMinigame(parent, s, { onSubmit }) {
 
   const progressPill = panel.querySelector('#ranges-progress-pill')
   const submitBtn = panel.querySelector('#btn-submit-ranges')
+  let cur = 0, advanceTimer = null
+  function show(i) {
+    clearTimeout(advanceTimer)
+    cur = Math.max(0, Math.min(cards.length - 1, i))
+    panel.querySelectorAll('[data-range-card]').forEach(el => el.classList.toggle('is-current', Number(el.dataset.rangeCard) === cur))
+    panel.querySelectorAll('[data-rg-tab]').forEach(el => {
+      const k = Number(el.dataset.rgTab)
+      el.classList.toggle('is-current', k === cur)
+      el.classList.toggle('is-done', picks[k] !== null)
+      el.querySelector('small').textContent = picks[k] !== null ? '✓ ช่วง ' + picks[k] : 'ยังไม่เลือก'
+    })
+    panel.querySelector('[data-rg-go="-1"]').disabled = cur === 0
+    panel.querySelector('[data-rg-go="1"]').disabled = cur === cards.length - 1
+    panel.querySelector('[data-rg-count]').textContent = 'ใบที่ ' + (cur + 1) + ' / ' + cards.length
+  }
+  panel.addEventListener('click', e => {
+    const tab = e.target.closest('[data-rg-tab]')
+    const go = e.target.closest('[data-rg-go]')
+    if (tab) show(Number(tab.dataset.rgTab))
+    else if (go) show(cur + Number(go.dataset.rgGo))
+    else return
+    audio()?.uiClick()
+  })
 
   function syncUi() {
     const chosenCount = picks.filter(v => v !== null).length
@@ -1217,6 +1362,10 @@ function renderRangesMinigame(parent, s, { onSubmit }) {
     }
 
     syncUi()
+    show(cur)
+    // go to the next card still without a pick (or stay if all are picked)
+    const next = [...picks.keys()].map(k => (cardIdx + 1 + k) % picks.length).find(k => picks[k] === null)
+    if (next !== undefined) advanceTimer = setTimeout(() => panel.isConnected && show(next), 450)
   })
 
   submitBtn.addEventListener('click', async () => {
@@ -1238,7 +1387,13 @@ function renderRangesMinigame(parent, s, { onSubmit }) {
     }
   })
 
+  const prev = lastSubmittedByRound.get(s.room + ':' + s.n)
+  if (prev?.mode === 'ranges' && String(prev.value).length === cards.length) {
+    [...String(prev.value)].forEach((d, i) => panel.querySelector('.range-pick-btn[data-card-idx="' + i + '"][data-range-id="' + d + '"]')?.click())
+    clearTimeout(advanceTimer)
+  }
   syncUi()
+  show(0)
 }
 
 /* --------------------------------------------------------------------------
@@ -1461,13 +1616,28 @@ function renderDuelScreen(parent, s, { onSubmit, isNewDuelRound, isNewTurn }) {
         '<h2 class="section-title" style="margin-top:6px">ดวลผลัดกันทายปี ชิงพุ่ง +6 ช่อง!</h2>' +
         '<p class="section-desc">' + escapeHtml(MODE_INSTRUCTIONS.duel) + '</p>' +
       '</div>' +
-      renderTimerWidgetHtml(s, 'เวลาตานี้ (10 วิ)') +
+      renderTimerWidgetHtml(s, 'เวลาตานี้') +
     '</div>' +
     arenaHtml +
     queueStripHtml +
     spectatorsHtml
 
-  shell.append(headCard)
+  /* Closest guesses so far: answer is above lo and below hi (from the server, survives reloads) */
+  const local = computeDuelBounds(duelHistoryState.entries)
+  const lo = s.lo ?? (local && local.minYear > 1000 ? local.minYear - 1 : null)
+  const hi = s.hi ?? (local && local.maxYear < 2026 ? local.maxYear + 1 : null)
+  const rangeBar = document.createElement('section')
+  rangeBar.className = 'm3-duel-range'
+  rangeBar.setAttribute('aria-live', 'polite')
+  rangeBar.innerHTML =
+    '<div class="m3-dr-box m3-dr-lo' + (lo != null ? ' is-set' : '') + '"><small>⬆ ปีจริงมากกว่า</small><b>' + (lo ?? '—') + '</b></div>' +
+    '<div class="m3-dr-mid"><small>ปีที่ต้องทาย</small><b>?</b><span>อยู่ระหว่างกล่องซ้าย–ขวา</span></div>' +
+    '<div class="m3-dr-box m3-dr-hi' + (hi != null ? ' is-set' : '') + '"><small>⬇ ปีจริงน้อยกว่า</small><b>' + (hi ?? '—') + '</b></div>'
+  if (isNewTurn && !prefersReducedMotion()) {
+    const changed = parseDuelHint(s.hint)?.type
+    rangeBar.querySelector(changed === 'higher' ? '.m3-dr-lo' : changed === 'lower' ? '.m3-dr-hi' : 'x')?.classList.add('is-pop')
+  }
+  shell.append(rangeBar, headCard)
 
   /* 2. Latest Hint Banner + Guess History + Narrowed Bounds */
   const stageCard = document.createElement('section')
@@ -1509,7 +1679,7 @@ function renderDuelScreen(parent, s, { onSubmit, isNewDuelRound, isNewTurn }) {
         '<span class="duel-hint-icon" aria-hidden="true">🎯</span>' +
         '<div>' +
           '<div class="duel-hint-main">เริ่มการดวล! ตาแรกของ ' + escapeHtml(activePlayer?.name || 'ผู้ท้าดวล') + '</div>' +
-          '<div class="duel-hint-sub">ทายปี ค.ศ. 4 หลักภายใน 10 วินาที ระบบจะบอก มากกว่า หรือ น้อยกว่า ทันที</div>' +
+          '<div class="duel-hint-sub">ทายปี ค.ศ. 4 หลักภายใน ' + turnSecText(s) + ' ระบบจะบอก มากกว่า หรือ น้อยกว่า ทันที</div>' +
         '</div>' +
       '</div>'
   }
@@ -1587,7 +1757,7 @@ function renderDuelScreen(parent, s, { onSubmit, isNewDuelRound, isNewTurn }) {
   if (isMyTurn) {
     turnAreaHtml =
       '<div class="duel-my-turn-box">' +
-        '<div class="duel-turn-callout is-mine">⚡ ตาของคุณแล้ว! พิมพ์ปี ค.ศ. 4 หลักแล้วกดส่งให้ทัน 10 วินาที</div>' +
+        '<div class="duel-turn-callout is-mine">⚡ ตาของคุณแล้ว! พิมพ์ปี ค.ศ. 4 หลักแล้วกดส่ง (' + turnSecText(s) + ')</div>' +
         '<div class="yg-answer-box">' +
           '<div class="yg-input-header">' +
             '<label for="yg-native-input" class="yg-input-label">กรอกปี ค.ศ. 4 หลัก</label>' +
@@ -1859,7 +2029,7 @@ function renderRevealScreen(parent, s) {
         '<h2 class="section-title">' + escapeHtml(renderSolutionPillText(mode, results.key)) + '</h2>' +
         '<p class="section-desc">' +
           (myScore
-            ? 'รอบนี้คุณได้ +' + (myScore.pts || 0) + ' ช่อง • ดูปีจริง เกร็ดความรู้ และหมากเดินบนกระดานด้านล่าง'
+            ? 'รอบนี้คุณได้ +' + (myScore.pts || 0) + ' ช่อง • ดูปีจริงและเกร็ดความรู้ด้านล่าง'
             : 'ตัวเลขปีหมุนแล้วล็อกทีละใบ พร้อมคำตอบและจำนวนช่องที่ทุกคนได้') +
         '</p>' +
       '</div>' +
@@ -1989,35 +2159,6 @@ function renderRevealScreen(parent, s) {
     revealTimers.push(tBoost)
   }
 
-  /* Mount Horizontal Board below and walk tokens step-by-step from pre-round positions */
-  const ptsBySeat = new Map(scores.map(b => [b.seat, b.pts || 0]))
-  const startPlayers = s.players.map(p => ({
-    ...p,
-    pos: Math.max(0, p.pos - (ptsBySeat.get(p.seat) || 0))
-  }))
-  const moveList = s.players
-    .map(p => ({
-      seat: p.seat,
-      steps: Math.max(0, ptsBySeat.get(p.seat) || 0),
-      boost: mode === 'duel' && (ptsBySeat.get(p.seat) || 0) >= 6
-    }))
-    .filter(m => m.steps > 0)
-
-  const walkStartDelay = reduced ? 100 : (cards.length * stepBetweenCards + 350)
-
-  const boardHandle = mountHorizontalBoard(parent, s, {
-    displayPlayers: startPlayers,
-    marksHint: getInferredMarks(s),
-    replayWalk: moveList.length > 0
-      ? () => animateBoardMoves(boardHandle, startPlayers, moveList, s.players, 80)
-      : null
-  })
-
-  if (moveList.length > 0) {
-    animateBoardMoves(boardHandle, startPlayers, moveList, s.players, walkStartDelay)
-  } else {
-    boardHandle.updatePlayers(s.players)
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -2174,13 +2315,6 @@ function renderWinnerScreen(parent, s, { onStart }) {
     onStart()
   })
 
-  if (s.results?.scores && s.cards?.length) {
-    renderRevealScreen(parent, s)
-    return
-  }
-  mountHorizontalBoard(parent, s, {
-    marksHint: getInferredMarks(s)
-  })
 }
 
 /* --------------------------------------------------------------------------
@@ -2198,10 +2332,6 @@ function renderWaitingReconnectScreen(parent, s) {
       '</div>' +
     '</div>'
   parent.append(card)
-
-  mountHorizontalBoard(parent, s, {
-    marksHint: getInferredMarks(s)
-  })
 }
 
 /* --------------------------------------------------------------------------
