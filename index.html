@@ -30,98 +30,60 @@
 </header>
 
 <main>
-<section id="home" class="lobby-home">
-  <div class="lobby-hero">
-    <div class="lobby-hero-copy">
-      <small class="lobby-kicker">ออนไลน์ · 2–8 คน · เส้นทาง 40 ช่อง</small>
-      <h1>แข่งข้ามเวลา</h1>
-      <p class="lobby-hero-desc">ทายปี เรียงเวลา ประชันไหวพริบ พุ่งผ่าน 4 ยุคสู่เส้นชัยช่อง 40 พร้อมจุดดวลพิเศษช่อง 20 และ 30</p>
-    </div>
-
-    <div class="lobby-hero-art" aria-hidden="true">
-      <svg class="lobby-route-svg" viewBox="0 0 640 88" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="4" y="6" width="154" height="76" rx="14" fill="#FFF9E8"/>
-        <rect x="164" y="6" width="154" height="76" rx="14" fill="#EFFEF9"/>
-        <rect x="324" y="6" width="154" height="76" rx="14" fill="#F1F7FF"/>
-        <rect x="484" y="6" width="152" height="76" rx="14" fill="#F7F3FF"/>
-        <path d="M28 54 C110 20, 175 76, 260 44 C345 12, 420 74, 515 40 C555 26, 588 32, 610 42" stroke="#D9CCB4" stroke-width="14" stroke-linecap="round"/>
-        <path d="M28 54 C110 20, 175 76, 260 44 C345 12, 420 74, 515 40 C555 26, 588 32, 610 42" stroke="#FFFDF7" stroke-width="9" stroke-linecap="round"/>
-        <path d="M28 54 C110 20, 175 76, 260 44 C345 12, 420 74, 515 40 C555 26, 588 32, 610 42" stroke="#E2D7C3" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round"/>
-        <circle cx="28" cy="54" r="10" fill="#1A2234" stroke="#FFFFFF" stroke-width="2.5"/>
-        <circle cx="136" cy="41" r="9" fill="#EF4444" stroke="#FFFFFF" stroke-width="2.5"/>
-        <rect x="242" y="36" width="17" height="17" rx="5" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5"/>
-        <polygon points="364,34 373,39 373,49 364,54 355,49 355,39" fill="#10B981" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
-        <path d="M476 41 H492 V50 C492 54.5 487.5 57.5 484 59 C480.5 57.5 476 54.5 476 50 Z" fill="#F59E0B" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
-        <circle cx="608" cy="42" r="12" fill="#FACC15" stroke="#E11D48" stroke-width="2.8"/>
-        <text x="608" y="46" text-anchor="middle" font-size="10" font-weight="900" fill="#1A2234">40</text>
-      </svg>
-    </div>
-
-    <div class="lobby-era-preview" aria-label="4 ยุคบนกระดาน">
-      <span class="lobby-era-chip lobby-era-chip--1">1–10 ยุครุ่งอรุณ</span>
-      <span class="lobby-era-chip lobby-era-chip--2">11–20 ยุคสำรวจ</span>
-      <span class="lobby-era-chip lobby-era-chip--3">21–30 ยุคประดิษฐ์</span>
-      <span class="lobby-era-chip lobby-era-chip--4">31–39 ยุคเชื่อมต่อ</span>
-      <span class="lobby-era-chip lobby-era-chip--duel">⚔ 20 &amp; 30 ดวลพิเศษ</span>
+<section id="home" class="m3-home">
+  <div class="m3-view is-on" data-view="menu">
+    <div class="m3-logo"><div class="m3-logo-mark">⏳</div><div><h1>แข่งข้ามเวลา</h1><small>เกมทายปีประวัติศาสตร์กับเพื่อน · 2–8 คน</small></div></div>
+    <button type="button" class="m3-me-chip" data-go-view="char"><span data-me-piece></span><span>เล่นเป็น <b data-me-name>ยังไม่ตั้งชื่อ</b></span><span class="m3-me-edit">แก้ไข</span></button>
+    <div class="m3-menu">
+      <button type="button" class="m3-big m3-big--orange" data-go-view="create"><span class="m3-big-ic">🏠</span><span>สร้างห้อง<small>เป็นโฮสต์ เลือกหมวด แล้วชวนเพื่อน</small></span></button>
+      <button type="button" class="m3-big m3-big--teal" data-go-view="join"><span class="m3-big-ic">🔑</span><span>เข้าห้อง<small>กรอกรหัสห้อง 6 ตัวจากเพื่อน</small></span></button>
+      <button type="button" class="m3-big m3-big--purple" data-go-view="char"><span class="m3-big-ic">🎭</span><span>ตัวละครของฉัน<small>เปลี่ยนชื่อ หมาก และสี</small></span></button>
     </div>
   </div>
 
-  <div class="lobby-card lobby-profile-card">
-    <div class="lobby-card-head">
-      <span class="lobby-step-badge">1</span>
-      <div>
-        <h2 class="lobby-card-title">ตั้งชื่อนักเดินทาง</h2>
-        <p class="lobby-card-sub">ใช้ได้ทั้งสร้างห้องใหม่และเข้าห้องของเพื่อน</p>
-      </div>
+  <div class="m3-view" data-view="char">
+    <button type="button" class="m3-back" data-go-view="menu">← กลับเมนู</button>
+    <div class="m3-panel m3-narrow">
+      <h2>ตัวละครของฉัน</h2>
+      <div class="m3-preview"><div class="m3-preview-piece" data-preview-piece></div><b data-preview-name></b></div>
+      <label class="m3-label" for="nick">ชื่อที่แสดง</label>
+      <input id="nick" class="m3-input" maxlength="24" autocomplete="off" placeholder="เช่น ฟ้า, ต้น, มิ้นท์">
+      <div class="m3-label">หมากเดินบนกระดาน</div>
+      <div class="m3-icons" data-icon-grid></div>
+      <div class="m3-label">สีหมาก</div>
+      <div class="m3-colors" data-color-grid></div>
+      <div class="m3-row m3-row--end"><button type="button" class="m3-btn m3-btn--ghost" data-random-char>🎲 สุ่มให้</button><button type="button" class="m3-btn m3-btn--green" data-save-char>บันทึก</button></div>
     </div>
-    <label class="lobby-field" for="nick">
-      <span class="lobby-label">ชื่อผู้เล่น</span>
-      <input id="nick" class="lobby-input" maxlength="24" autocomplete="off" placeholder="เช่น ฟ้า, ต้น, มิ้นท์">
-    </label>
   </div>
 
-  <div class="lobby-home-grid">
-    <div class="lobby-card lobby-card--create">
-      <div class="lobby-card-head">
-        <span class="lobby-step-badge lobby-step-badge--primary">2A</span>
-        <div>
-          <h2 class="lobby-card-title">สร้างห้องใหม่</h2>
-          <p class="lobby-card-sub">เลือกหมวดการ์ดแล้วส่งรหัสให้เพื่อน</p>
-        </div>
+  <div class="m3-view" data-view="create">
+    <button type="button" class="m3-back" data-go-view="menu">← กลับเมนู</button>
+    <div class="m3-panel m3-narrow">
+      <h2>สร้างห้อง</h2>
+      <div class="m3-label" id="topic-label">เลือกหมวดการ์ด</div>
+      <div class="m3-cats" role="group" aria-labelledby="topic-label">
+        <button type="button" class="m3-cat lobby-topic-pill is-active" data-topic-pill="all" aria-pressed="true"><span class="m3-ck">✓</span><span class="m3-cat-ic">🌏</span><span><b>ไทยและโลก</b><small>สุ่มจากการ์ดทั้งหมด</small></span></button>
+        <button type="button" class="m3-cat lobby-topic-pill" data-topic-pill="thai" aria-pressed="false"><span class="m3-ck">✓</span><span class="m3-cat-ic">🛕</span><span><b>ไทย</b><small>เหตุการณ์สำคัญของไทย</small></span></button>
+        <button type="button" class="m3-cat lobby-topic-pill" data-topic-pill="world" aria-pressed="false"><span class="m3-ck">✓</span><span class="m3-cat-ic">🌍</span><span><b>โลก</b><small>เหตุการณ์ทั่วโลก</small></span></button>
       </div>
-
-      <div class="lobby-field">
-        <span class="lobby-label" id="topic-label">หมวดสำหรับห้องใหม่</span>
-        <div class="lobby-topic-pills" role="group" aria-labelledby="topic-label">
-          <button type="button" class="lobby-topic-pill is-active" data-topic-pill="all" aria-pressed="true">★◎ ไทยและโลก</button>
-          <button type="button" class="lobby-topic-pill" data-topic-pill="thai" aria-pressed="false">★ ไทย</button>
-          <button type="button" class="lobby-topic-pill" data-topic-pill="world" aria-pressed="false">◎ โลก</button>
-        </div>
-        <select id="topic" class="lobby-select-sr" aria-labelledby="topic-label" tabindex="-1">
-          <option value="all">ไทยและโลก</option>
-          <option value="thai">ไทย</option>
-          <option value="world">โลก</option>
-        </select>
-      </div>
-
-      <button type="button" id="create" class="lobby-btn lobby-btn--primary lobby-btn--lg">✨ สร้างห้อง</button>
+      <select id="topic" class="lobby-select-sr" aria-labelledby="topic-label" tabindex="-1">
+        <option value="all">ไทยและโลก</option>
+        <option value="thai">ไทย</option>
+        <option value="world">โลก</option>
+      </select>
+      <p class="m3-hint">เปลี่ยนหมวดได้อีกในห้องรอ · เริ่มได้เมื่อมีอย่างน้อย 2 คน</p>
+      <div class="m3-row m3-row--end"><button type="button" id="create" class="m3-btn">สร้างห้อง →</button></div>
     </div>
+  </div>
 
-    <div class="lobby-card lobby-card--join">
-      <div class="lobby-card-head">
-        <span class="lobby-step-badge lobby-step-badge--secondary">2B</span>
-        <div>
-          <h2 class="lobby-card-title">เข้าห้องด้วยรหัส</h2>
-          <p class="lobby-card-sub">กรอกรหัส 6 ตัวที่ได้รับจากโฮสต์</p>
-        </div>
-      </div>
-
-      <label class="lobby-field" for="code">
-        <span class="lobby-label">รหัสห้อง 6 ตัว</span>
-        <input id="code" class="lobby-input lobby-input--code" maxlength="6" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false">
-      </label>
-
-      <button type="button" id="join" class="lobby-btn lobby-btn--secondary lobby-btn--lg">🎟 เข้าห้อง</button>
+  <div class="m3-view" data-view="join">
+    <button type="button" class="m3-back" data-go-view="menu">← กลับเมนู</button>
+    <div class="m3-panel m3-narrow m3-center">
+      <h2>เข้าห้อง</h2>
+      <p class="m3-hint">ขอรหัสห้องจากโฮสต์</p>
+      <label class="lobby-select-sr" for="code">รหัสห้อง 6 ตัว</label>
+      <input id="code" class="m3-input m3-input--code" maxlength="6" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button type="button" id="join" class="m3-btn m3-btn--teal m3-full">เข้าห้อง →</button>
     </div>
   </div>
 </section>
@@ -165,6 +127,8 @@
     <div id="standings-duel-box" class="standings-duel-box"></div>
   </div>
 </div>
+
+<button type="button" id="m3-lb-tab" class="m3-lb-tab" aria-controls="scoreboard-modal">🏆 อันดับ ◀</button>
 
 <div id="lobby-toast" class="lobby-toast" role="status" aria-live="polite"></div>
 

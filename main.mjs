@@ -1,5 +1,7 @@
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './supabase-config.mjs'
 import {showLobbyToast,initLobbyShell,setLobbyMode,renderLobbyRoom,resetLobbyRoomCache} from './lobby-ui.mjs'
+import {initHome,requireName,getAvatar} from './home.mjs'
+import {maybePlayIntro,trackPositions,stopIntro} from './intro.mjs'
 import {initGameShell,renderGameScreen,resetGameUiCache,updateGameClock} from './game-ui.mjs'
 const $=s=>document.querySelector(s)
 const play=$('#play'),error=$('.error'),clock=$('output')
@@ -12,19 +14,22 @@ function getClockLeft(){
 function render(s){
  const id=[s.phase,s.n,s.turn,s.sent].join('/')
  setLobbyMode(s.phase==='lobby')
+ trackPositions(s)
+ if(!['answer','duel'].includes(s.phase))stopIntro()
  if(s.phase==='lobby'){
   resetGameUiCache()
   play.dataset.id=id
-  renderLobbyRoom(play,s,{onStart:()=>call('start',{n:s.n})})
+  renderLobbyRoom(play,s,{onStart:()=>call('start',{n:s.n}),onSettings:topic=>call('settings',{topic})})
   return
  }
  resetLobbyRoomCache()
  play.dataset.id=id
  renderGameScreen(play,s,{
   onSubmit:value=>call('submit',{value,n:s.n,turn:s.turn}),
-  onStart:()=>call('start',{n:s.n})
+  onStart:()=>call('relobby')
  })
  updateGameClock(getClockLeft(),s)
+ if(s.deadline)maybePlayIntro(s,Date.parse(s.deadline)-Date.now()-offset)
 }
 let leaving=false
 function goHome(){
@@ -69,9 +74,10 @@ async function call(action='sync',args={}){
  finally{busy=false;last=Date.now();if(again){again=false;call()}}
 }
 for(const action of ['join','create'])$('#'+action).onclick=()=>{
- const name=$('#nick').value.trim(),code=$('#code').value.trim()
- if(!name||action==='join'&&code.length!==6){error.textContent='ตรวจชื่อและรหัสห้อง';return}
- call(action,{name,code,topic:$('#topic').value})
+ const name=requireName(),code=$('#code').value.trim().toUpperCase()
+ if(!name){error.textContent='ตั้งชื่อก่อนเข้าเล่น';return}
+ if(action==='join'&&code.length!==6){error.textContent='รหัสห้องต้องมี 6 ตัว';return}
+ call(action,{name,code,topic:$('#topic').value,avatar:getAvatar()})
 }
 $('#leave').onclick=async()=>{
  if(leaving||!room||!window.confirm('ออกจากห้องหรือไม่? หากเริ่มเกมแล้วจะกลับเข้าห้องนี้ไม่ได้'))return
@@ -80,6 +86,8 @@ $('#leave').onclick=async()=>{
  finally{leaving=false}
 }
 initLobbyShell()
+$("#m3-lb-tab").onclick=()=>document.getElementById("btn-scoreboard-top")?.click()
+initHome()
 initGameShell()
 if(!db)error.textContent='ยังไม่มีไฟล์ vendor/supabase.js'
 else if(room){$('#leave').hidden=false;$('#home').hidden=true;call()}

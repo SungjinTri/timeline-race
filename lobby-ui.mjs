@@ -3,6 +3,8 @@
    Scoped strictly to home (#home) and waiting room (phase === 'lobby').
    ========================================================================== */
 
+import { avatarOf, pieceHtml } from './avatars.mjs'
+
 const MIN_PLAYERS = 2
 const MAX_PLAYERS = 8
 
@@ -262,7 +264,7 @@ export function initLobbyShell() {
 function buildLobbySignature(s) {
   const playersSig = [...s.players]
     .sort((a, b) => (a.seat ?? 0) - (b.seat ?? 0))
-    .map(p => [p.seat, p.name, p.host ? 1 : 0, p.online ? 1 : 0].join(':'))
+    .map(p => [p.seat, p.name, p.host ? 1 : 0, p.online ? 1 : 0, p.avatar || ''].join(':'))
     .join('|')
   return [s.code, s.topic ?? '', s.me, s.n, playersSig].join('#')
 }
@@ -277,7 +279,7 @@ function el(tag, className, text) {
 /**
  * Renders the Sunlit Era-Passport waiting room inside #play while s.phase === 'lobby'.
  */
-export function renderLobbyRoom(container, s, { onStart }) {
+export function renderLobbyRoom(container, s, { onStart, onSettings }) {
   const sig = buildLobbySignature(s)
   if (lastLobbyKey === sig && container.querySelector('.lobby-room')) {
     return
@@ -442,9 +444,9 @@ export function renderLobbyRoom(container, s, { onStart }) {
         (isFresh ? ' is-just-joined' : '')
     )
 
-    const { svg, spec } = createTokenSvg(paletteIdx, p.name)
+    const av = avatarOf(p)
     const tokenWrap = el('div', 'lobby-token-wrap')
-    tokenWrap.append(svg)
+    tokenWrap.innerHTML = pieceHtml(av, 46)
     item.append(tokenWrap)
 
     const info = el('div', 'lobby-player-info')
@@ -464,9 +466,7 @@ export function renderLobbyRoom(container, s, { onStart }) {
     info.append(nameRow)
 
     const subRow = el('div', 'lobby-player-sub')
-    const dot = el('span', 'lobby-color-dot')
-    dot.style.backgroundColor = spec.color
-    subRow.append(dot, el('span', 'lobby-color-name', 'หมากสี' + spec.name))
+    subRow.append(el('span', 'lobby-color-name', isOffline ? 'หลุดการเชื่อมต่อ' : 'พร้อมเล่น'))
     info.append(subRow)
 
     item.append(info)
@@ -489,6 +489,8 @@ export function renderLobbyRoom(container, s, { onStart }) {
 
   rosterCard.append(grid)
   root.append(rosterCard)
+
+  root.append(renderSettingsCard(s, isHost, onSettings))
 
   /* 3. Host Start Controls / Guest Waiting Banner */
   const actionCard = el('div', 'lobby-card lobby-action-card')
@@ -542,4 +544,32 @@ export function renderLobbyRoom(container, s, { onStart }) {
   root.append(preview)
 
   container.append(root)
+}
+
+/* Room settings: host changes the card topic without leaving the room */
+function renderSettingsCard(s, isHost, onSettings) {
+  const card = el('div', 'lobby-card m3-settings-card')
+  const head = el('div', 'm3-settings-head')
+  head.append(el('h2', 'lobby-section-title', '⚙️ ตั้งค่าห้อง'), el('span', 'm3-hint', isHost ? 'คุณเป็นโฮสต์ แก้ได้' : 'เฉพาะโฮสต์แก้ได้'))
+  card.append(head)
+  card.append(el('div', 'm3-label', 'หมวดการ์ด'))
+  const opts = [['all', '🌏', 'ไทยและโลก', 'สุ่มจากการ์ดทั้งหมด'], ['thai', '🛕', 'ไทย', 'เหตุการณ์สำคัญของไทย'], ['world', '🌍', 'โลก', 'เหตุการณ์ทั่วโลก']]
+  const box = el('div', 'm3-cats')
+  for (const [key, icon, label, sub] of opts) {
+    const b = el('button', 'm3-cat' + (s.topic === key ? ' is-active' : ''))
+    b.type = 'button'
+    b.disabled = !isHost
+    b.innerHTML = '<span class="m3-ck">✓</span><span class="m3-cat-ic">' + icon + '</span><span><b>' + label + '</b><small>' + sub + '</small></span>'
+    b.onclick = () => {
+      if (!isHost || s.topic === key) return
+      audio()?.uiClick()
+      for (const x of box.children) x.classList.remove('is-active')
+      b.classList.add('is-active')
+      onSettings?.(key)
+    }
+    box.append(b)
+  }
+  card.append(box)
+  card.append(el('p', 'm3-hint', 'จบเกมแล้ว ปุ่ม "กลับห้องรอ" จะพาทุกคนกลับมาหน้านี้ เปลี่ยนหมวดแล้วเริ่มใหม่ได้เลย'))
+  return card
 }

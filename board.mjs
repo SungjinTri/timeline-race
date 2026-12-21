@@ -1,3 +1,4 @@
+import { avatarOf } from './avatars.mjs'
 /* ==========================================================================
    แข่งข้ามเวลา — Horizontal 0–40 Era-Crossing SVG Board & Scoreboard Overlay
    Uses site/rules.mjs (games, leader, square, next) as single source of truth
@@ -44,9 +45,13 @@ export function getPlayerStyle(player, players, fallbackIdx = 0) {
   const rawIdx = typeof player?.seat === 'number' ? player.seat - base : fallbackIdx
   const idx = ((rawIdx % PLAYER_PALETTE.length) + PLAYER_PALETTE.length) % PLAYER_PALETTE.length
   const spec = PLAYER_PALETTE[idx]
+  const av = avatarOf(player)
   return {
     ...spec,
-    short: getInitialChar(player?.name)
+    shape: 'circle',
+    dashed: false,
+    color: av.color,
+    short: av.icon
   }
 }
 

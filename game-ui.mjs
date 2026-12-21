@@ -48,7 +48,7 @@ const TIME_RANGES = [
   { id: 9, start: 2010, end: 2026, label: '2010–2026', short: '2010–2026' }
 ]
 
-const MODE_INSTRUCTIONS = {
+export const MODE_INSTRUCTIONS = {
   code: 'พิมพ์ปี ค.ศ. 4 หลัก ถูกตำแหน่งละ +1 ช่อง (สูงสุด 4 ช่อง)',
   closest: 'ทายปี ค.ศ. 4 หลัก ใกล้สุดรับ +4 ช่อง • คลาดไม่เกิน 5 ปีรับ +2 ช่อง',
   gap: 'ทายจำนวนปีที่ห่างกันของ 2 เหตุการณ์ (1–4 หลัก) ใกล้สุดรับ +4 ช่อง',
@@ -333,7 +333,7 @@ export function updateGameClock(left, s) {
   widget.hidden = false
 
   const maxSec = parseInt(widget.getAttribute('data-timer-max'), 10) || getTimerMaxSeconds(s)
-  const clamped = Math.max(0, left)
+  const clamped = Math.min(maxSec, Math.max(0, left))
   const warnAt = maxSec <= 15 ? 5 : 15
   const dangerAt = maxSec <= 10 ? 3 : 5
 
@@ -1862,6 +1862,7 @@ function renderRevealScreen(parent, s) {
     '<div class="round-scores">' + scoresHtml + '</div>'
 
   parent.append(panel)
+  mountRankRace(panel, s, scores)
   bindCardImageFallbacks(panel)
 
   /* Run Staggered Rolling Year Odometer Animation */
@@ -2141,8 +2142,8 @@ function renderWinnerScreen(parent, s, { onStart }) {
       '<div class="winner-actions">' +
         '<button type="button" id="btn-replay-celebrate" class="btn btn-ghost btn-lg">🎉 จุดพลุฉลองอีกครั้ง</button>' +
         (isHost
-          ? '<button type="button" id="btn-play-again" class="btn btn-primary btn-lg"' + (canRestart ? '' : ' disabled') + '>🔄 เล่นอีกครั้ง</button>'
-          : '<div class="winner-guest-note">รอโฮสต์ (' + escapeHtml(host?.name || 'หัวหน้าห้อง') + ') กดเล่นอีกครั้ง</div>') +
+          ? '<button type="button" id="btn-play-again" class="btn btn-primary btn-lg"' + (canRestart ? '' : ' disabled') + '>🔄 กลับห้องรอ / เล่นอีกครั้ง</button>'
+          : '<div class="winner-guest-note">รอโฮสต์ (' + escapeHtml(host?.name || 'หัวหน้าห้อง') + ') พาทุกคนกลับห้องรอ</div>') +
       '</div>' +
     '</div>'
 
@@ -2217,11 +2218,6 @@ export function renderGameScreen(container, s, { onSubmit, onStart }) {
   if (lastScreenKey === screenKey && container.querySelector('.game-shell')) {
     if (s.phase === 'answer') {
       patchSubmittedIndicators(container, s)
-      if (!s.sent && previousCount !== s.players.length) {
-        const shell = container.querySelector('.game-shell')
-        shell.querySelector('.panel-card--board')?.remove()
-        mountHorizontalBoard(shell, s, { marksHint: getInferredMarks(s), compact: true })
-      }
     } else if (s.phase === 'finish') {
       /* Host might change if previous host disconnected */
       const restartBtn = container.querySelector('#btn-play-again')
@@ -2266,10 +2262,6 @@ export function renderGameScreen(container, s, { onSubmit, onStart }) {
 
   if (s.phase === 'duel') {
     renderDuelScreen(shell, s, { onSubmit, isNewDuelRound, isNewTurn })
-    mountHorizontalBoard(shell, s, {
-      marksHint: getInferredMarks(s),
-      compact: true
-    })
     return
   }
 
@@ -2302,10 +2294,57 @@ export function renderGameScreen(container, s, { onSubmit, onStart }) {
     } else {
       renderYearOrGapMinigame(shell, s, { onSubmit })
     }
+    /* Live status: who has sent, updated in place on every sync */
+    const live = document.createElement('section')
+    live.className = 'panel-card m3-live'
+    live.innerHTML = '<h3 class="m3-live-title">สถานะการส่งคำตอบ <span data-wait-count-label></span></h3><div class="wait-roster-grid" data-wait-roster></div>'
+    shell.append(live)
+    patchSubmittedIndicators(shell, s)
   }
+}
 
-  mountHorizontalBoard(shell, s, {
-    marksHint: getInferredMarks(s),
-    compact: true
+/* Kahoot-style standings: rows start in the old order, gains pop, totals count up, then rows swap places */
+function mountRankRace(panel, s, scores) {
+  if (!scores.length || !s.players?.length) return
+  const gain = seat => scores.find(b => b.seat === seat)?.pts || 0
+  const rows = s.players.map(p => ({ p, before: Math.max(0, p.pos - gain(p.seat)), after: p.pos, pts: gain(p.seat) }))
+  const oldOrder = [...rows].sort((a, b) => b.before - a.before || a.p.seat - b.p.seat)
+  const newOrder = [...rows].sort((a, b) => b.after - a.after || a.p.seat - b.p.seat)
+  const box = document.createElement('section')
+  box.className = 'm3-rank'
+  box.innerHTML = '<h3 class="m3-rank-title">🏆 อันดับรวม</h3><div class="m3-rank-list"></div>'
+  const list = box.querySelector('.m3-rank-list')
+  const ROW = 58
+  list.style.height = rows.length * ROW + 'px'
+  const els = new Map()
+  oldOrder.forEach((r, i) => {
+    const st = getPlayerStyle(r.p, s.players)
+    const el = document.createElement('div')
+    el.className = 'm3-rank-row' + (r.p.seat === s.me ? ' is-me' : '')
+    el.style.background = st.color
+    el.style.transform = 'translateY(' + i * ROW + 'px)'
+    el.innerHTML = '<span class="m3-rank-no">' + (i + 1) + '</span>' + renderHtmlToken(r.p, s.players) +
+      '<span class="m3-rank-name">' + escapeHtml(r.p.name) + '</span>' +
+      '<span class="m3-rank-plus">+' + r.pts + '</span><span class="m3-rank-pts">' + r.before + '</span>'
+    list.append(el)
+    els.set(r.p.seat, el)
   })
+  const head = panel.querySelector('.reveal-grid')
+  if (head?.after) head.after(box)
+  else panel.append(box)
+  const reduce = prefersReducedMotion()
+  const t1 = setTimeout(() => {
+    for (const r of rows) if (r.pts > 0) els.get(r.p.seat).querySelector('.m3-rank-plus').classList.add('is-on')
+  }, reduce ? 0 : 2600)
+  const t2 = setTimeout(() => {
+    for (const r of rows) els.get(r.p.seat).querySelector('.m3-rank-pts').textContent = r.after
+  }, reduce ? 0 : 3300)
+  const t3 = setTimeout(() => {
+    newOrder.forEach((r, i) => {
+      const el = els.get(r.p.seat)
+      el.style.transform = 'translateY(' + i * ROW + 'px)'
+      el.querySelector('.m3-rank-no').textContent = i + 1
+    })
+  }, reduce ? 0 : 4000)
+  revealTimers.push(t1, t2, t3)
 }
