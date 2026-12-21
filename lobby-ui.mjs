@@ -3,7 +3,7 @@
    Scoped strictly to home (#home) and waiting room (phase === 'lobby').
    ========================================================================== */
 
-const MIN_PLAYERS = 4
+const MIN_PLAYERS = 2
 const MAX_PLAYERS = 8
 
 /* 8-player color & shape set matching prototype/STYLE.md section 2.5 */
@@ -390,7 +390,7 @@ export function renderLobbyRoom(container, s, { onStart }) {
       'lobby-readiness-title',
       ready
         ? '✓ ครบขั้นต่ำแล้ว พร้อมออกเดินทาง!'
-        : 'ต้องมีอย่างน้อย 4 คน'
+        : 'ต้องมีอย่างน้อย 2 คน'
     ),
     el(
       'span',
@@ -496,7 +496,7 @@ export function renderLobbyRoom(container, s, { onStart }) {
     const startBtn = el(
       'button',
       'lobby-btn lobby-btn--primary lobby-btn--lg lobby-start-btn',
-      ready ? '🚀 เริ่มเกมข้ามเวลา!' : 'เริ่มเกม · ต้องมีอย่างน้อย 4 คน'
+      ready ? '🚀 เริ่มเกมข้ามเวลา!' : 'เริ่มเกม · ต้องมีอย่างน้อย 2 คน'
     )
     startBtn.type = 'button'
     startBtn.disabled = !ready
@@ -511,7 +511,7 @@ export function renderLobbyRoom(container, s, { onStart }) {
         'lobby-action-note',
         ready
           ? 'คุณเป็นโฮสต์ กดเริ่มเกมได้ทันทีเมื่อเพื่อนพร้อม'
-          : 'ปุ่มเริ่มเกมจะเปิดให้อัตโนมัติทันทีที่มีผู้เล่นครบอย่างน้อย 4 คน'
+          : 'ปุ่มเริ่มเกมจะเปิดให้อัตโนมัติทันทีที่มีผู้เล่นครบอย่างน้อย 2 คน'
       )
     )
   } else {
@@ -523,7 +523,7 @@ export function renderLobbyRoom(container, s, { onStart }) {
         'lobby-wait-text',
         ready
           ? 'พร้อมแล้ว! รอโฮสต์ (' + (host ? host.name : 'หัวหน้าห้อง') + ') กดเริ่มเกม'
-          : 'ต้องมีอย่างน้อย 4 คน • รอเพื่อนเข้าห้องและรอโฮสต์ (' + (host ? host.name : 'หัวหน้าห้อง') + ') กดเริ่มเกม'
+          : 'ต้องมีอย่างน้อย 2 คน • รอเพื่อนเข้าห้องและรอโฮสต์ (' + (host ? host.name : 'หัวหน้าห้อง') + ') กดเริ่มเกม'
       )
     )
     actionCard.append(waitBox)

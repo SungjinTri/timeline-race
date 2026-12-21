@@ -1647,12 +1647,22 @@ body.is-game-view .badge-kind-discovery {
   background: var(--surface-soft);
 }
 
+.card-media-backdrop {
+  position: absolute;
+  inset: -16px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(14px) brightness(0.75);
+  pointer-events: none;
+}
+.card-media-frame.is-broken .card-media-backdrop { display: none; }
 .card-media-img {
+  position: relative;
   display: block;
   width: 100%;
-  height: 156px;
-  object-fit: cover;
-  background: var(--surface-soft);
+  height: 200px;
+  object-fit: contain;
+  background: transparent;
 }
 
 .card-media-credit {

@@ -366,9 +366,13 @@
       });
     },
 
-    /* Countdown last 5 seconds warning tick */
+    /* Countdown warning tick: last 10 s, twice a second in the last 5 s */
     timerLow: function (secondsLeft) {
       var urgency = Math.max(0, 6 - (secondsLeft || 1));
+      if (secondsLeft > 5) {
+        playTone({ type: 'triangle', freq: 560, duration: 0.07, attack: 0.005, gain: 0.08 });
+        return;
+      }
       var pitch = 680 + urgency * 70;
       playTone({
         type: 'triangle',

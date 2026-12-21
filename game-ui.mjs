@@ -65,6 +65,16 @@ let activeKeydownHandler = null
 let revealTimers = []
 let confettiRaf = null
 let lastClockTick = { key: null, left: null }
+let draftKey = null
+let autoSentKey = null
+function roundKey(s) { return [s.phase, s.n, s.turn].join('/') }
+function markDraft(e) {
+  const s = window.__raceState
+  if (!s || !['answer', 'duel'].includes(s.phase)) return
+  if (e.target?.closest?.('#lb-drawer, .game-topbar, [data-no-draft]')) return
+  draftKey = roundKey(s)
+}
+for (const t of ['pointerdown', 'keydown', 'input']) document.addEventListener(t, markDraft, true)
 let lastSubmittedByRound = new Map()
 let duelHistoryState = { key: null, entries: [], seenTurns: new Set() }
 let lastRenderedState = null
@@ -125,7 +135,7 @@ function setGameViewChrome(inGame, s) {
       brandSub.textContent =
         'ห้อง ' + s.code + ' • รอบ ' + s.n + (me ? ' • ' + me.name : '')
     } else {
-      brandSub.textContent = 'แผนที่เดินทางข้ามยุค · ออนไลน์ 4–8 คน'
+      brandSub.textContent = 'แผนที่เดินทางข้ามยุค · ออนไลน์ 2–8 คน'
     }
   }
 }
@@ -241,6 +251,7 @@ function renderCardMediaHtml(card, options = {}) {
   return (
     '<figure class="card-media' + (compact ? ' card-media--compact' : '') + '">' +
       '<div class="card-media-frame">' +
+        '<span class="card-media-backdrop" aria-hidden="true" style="background-image:url(&quot;' + escapeHtml(imgUrl) + '&quot;)"></span>' +
         '<img class="card-media-img" src="' + escapeHtml(imgUrl) + '" alt="' + escapeHtml(card?.title || '') + '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' +
         fallbackHtml +
       '</div>' +
@@ -257,6 +268,7 @@ function bindCardImageFallbacks(rootEl) {
   for (const img of imgs) {
     const activateFallback = () => {
       img.hidden = true
+      img.closest('.card-media-frame')?.classList.add('is-broken')
       const media = img.closest('.card-media')
       const fb = media?.querySelector('.card-media-fallback')
       const cap = media?.querySelector('.card-media-credit')
@@ -337,7 +349,12 @@ export function updateGameClock(left, s) {
   const isActiveTurn = (s.phase === 'answer' && !s.sent) ||
     (s.phase === 'duel' && s.queue?.length && active(s.queue, s.turn) === s.me)
 
-  const tickKey = [s.phase, s.n, s.turn].join('/')
+  const tickKey = roundKey(s)
+  window.__raceState = s
+  if (isActiveTurn && clamped <= 1 && draftKey === tickKey && autoSentKey !== tickKey) {
+    const btn = document.querySelector('#btn-yg-submit, #btn-submit-order, #btn-submit-ranges')
+    if (btn && !btn.disabled) { autoSentKey = tickKey; btn.click() }
+  }
   const prevLeft = lastClockTick.key === tickKey ? lastClockTick.left : null
   const changed = prevLeft !== clamped
 
@@ -345,8 +362,9 @@ export function updateGameClock(left, s) {
   widget.classList.toggle('is-danger', clamped <= dangerAt)
 
   if (changed && isActiveTurn) {
-    if (clamped <= dangerAt && clamped > 0) {
+    if (clamped <= 10 && clamped > 0) {
       audio()?.timerLow(clamped)
+      if (clamped <= 5) setTimeout(() => audio()?.timerLow(clamped), 500)
       if (!prefersReducedMotion()) {
         widget.classList.remove('is-shaking')
         void widget.offsetWidth
@@ -2072,7 +2090,7 @@ function renderWinnerScreen(parent, s, { onStart }) {
   const topPos = sorted[0]?.pos ?? 40
   const host = s.players.find(p => p.host)
   const isHost = host && host.seat === s.me
-  const canRestart = s.players.length >= 4
+  const canRestart = s.players.length >= 2
 
   const headline =
     champList.length > 1
@@ -2207,7 +2225,7 @@ export function renderGameScreen(container, s, { onSubmit, onStart }) {
     } else if (s.phase === 'finish') {
       /* Host might change if previous host disconnected */
       const restartBtn = container.querySelector('#btn-play-again')
-      if (restartBtn) restartBtn.disabled = s.players.length < 4
+      if (restartBtn) restartBtn.disabled = s.players.length < 2
     }
     return
   }
