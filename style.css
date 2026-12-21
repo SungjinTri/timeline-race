@@ -4575,7 +4575,7 @@ body.is-game-view .panel-card--duel-head {
 .m3-colors { display: flex; gap: 10px; flex-wrap: wrap; }
 .m3-colors button { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #e8dcc8; cursor: pointer; }
 .m3-colors button.is-on { box-shadow: 0 0 0 3px #2b2118; }
-.m3-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.m3-cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
 .m3-cat { display: flex; gap: 10px; align-items: center; border: 2px solid #e8dcc8; border-radius: 16px; padding: 12px; background: #fff;
   text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .m3-cat:disabled { cursor: default; opacity: .75; }
@@ -4652,3 +4652,14 @@ body .m3-rank-row span { color: #fff; }
 .m3-live { margin-top: 14px; }
 .m3-live-title { margin: 0 0 10px; font-size: 1rem; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
 .m3-live-title span { font-weight: 600; color: var(--ink-muted, #7a6a58); font-size: .9rem; }
+body .m3-cat .m3-ck { color: transparent; }
+body .m3-cat.is-active .m3-ck { color: #fff; }
+
+/* M3 D1/D2: edit answer button and the 3-2-1 overlay */
+.m3-edit-btn { margin-left: auto; align-self: center; white-space: nowrap; }
+.m3-countdown { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); z-index: 150; pointer-events: none; text-align: center;
+  background: #2b2118; color: #fff; border-radius: 28px; padding: 14px 34px 18px; box-shadow: 0 10px 0 rgba(0,0,0,.25); }
+.m3-countdown small { display: block; font-size: 15px; opacity: .85; color: #fff; }
+.m3-countdown b { display: block; font-size: 84px; line-height: 1; color: #ffb45a; }
+.m3-countdown.is-pop b { animation: m3Pop .45s cubic-bezier(.3,1.8,.5,1); }
+@keyframes m3Pop { from { transform: scale(.4); opacity: 0; } }

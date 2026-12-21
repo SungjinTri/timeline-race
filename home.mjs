@@ -1,4 +1,5 @@
 // Home screens: menu, character, create room, join room.
+import { ALL_CATS, catButtonsHtml, toggleCat } from './cats.mjs'
 import { ICONS, ICON_KEYS, COLORS, loadProfile, saveProfile, avatarValue, pieceHtml } from './avatars.mjs'
 
 const profile = loadProfile()
@@ -30,6 +31,13 @@ function drawChar() {
   if (cg) cg.innerHTML = COLORS.map(c => '<button type="button" data-color="' + c + '" style="background:' + c + '" class="' + (c === profile.color ? 'is-on' : '') + '" aria-label="สี ' + c + '"></button>').join('')
 }
 
+let createCats = [...ALL_CATS]
+function drawCreateCats() {
+  const box = q('[data-create-cats]')
+  if (box) box.innerHTML = catButtonsHtml(createCats)
+}
+export function getCreateCats() { return [...createCats] }
+
 export function getAvatar() { return avatarValue(profile) }
 
 // Returns the saved name, or sends the player to the character screen when it is missing.
@@ -50,6 +58,8 @@ export function initHome() {
   document.addEventListener('click', e => {
     const go = e.target.closest('[data-go-view]')
     if (go) { audio()?.uiClick?.(); showView(go.dataset.goView); return }
+    const cat = e.target.closest('[data-create-cats] [data-cat]')
+    if (cat) { const next = toggleCat(createCats, cat.dataset.cat); if (next) { createCats = next; drawCreateCats(); audio()?.uiClick?.() } return }
     const ic = e.target.closest('[data-icon]')
     if (ic) { profile.key = ic.dataset.icon; drawChar(); return }
     const co = e.target.closest('[data-color]')
@@ -69,6 +79,7 @@ export function initHome() {
     }
   })
   drawChar()
+  drawCreateCats()
   try {
     if (new URLSearchParams(location.search).get('code')) showView(profile.name ? 'join' : 'char')
     else if (!profile.name) showView('char')

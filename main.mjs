@@ -1,6 +1,6 @@
 import {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY} from './supabase-config.mjs'
 import {showLobbyToast,initLobbyShell,setLobbyMode,renderLobbyRoom,resetLobbyRoomCache} from './lobby-ui.mjs'
-import {initHome,requireName,getAvatar} from './home.mjs'
+import {initHome,requireName,getAvatar,getCreateCats} from './home.mjs'
 import {maybePlayIntro,trackPositions,stopIntro} from './intro.mjs'
 import {initGameShell,renderGameScreen,resetGameUiCache,updateGameClock} from './game-ui.mjs'
 const $=s=>document.querySelector(s)
@@ -11,7 +11,13 @@ let room=localStorage.getItem(key),state,offset=0,busy=false,again=false,channel
 function getClockLeft(){
  return state?.deadline?Math.max(0,Math.ceil((Date.parse(state.deadline)-Date.now()-offset)/1000)):null
 }
+let editing=null
+// While editing a sent answer, show the answer screen again (the server keeps the old answer until a new one is sent).
+const view=s=>s&&editing===s.room+":"+s.n&&s.phase==="answer"?{...s,sent:false}:s
 function render(s){
+ if(editing&&(s.phase!=="answer"||editing!==s.room+":"+s.n))editing=null
+ if(s.phase!=="answer")document.getElementById("m3-countdown")?.remove()
+ s=view(s)
  const id=[s.phase,s.n,s.turn,s.sent].join('/')
  setLobbyMode(s.phase==='lobby')
  trackPositions(s)
@@ -19,13 +25,13 @@ function render(s){
  if(s.phase==='lobby'){
   resetGameUiCache()
   play.dataset.id=id
-  renderLobbyRoom(play,s,{onStart:()=>call('start',{n:s.n}),onSettings:topic=>call('settings',{topic})})
+  renderLobbyRoom(play,s,{onStart:()=>call('start',{n:s.n}),onSettings:cats=>call('settings',{cats})})
   return
  }
  resetLobbyRoomCache()
  play.dataset.id=id
  renderGameScreen(play,s,{
-  onSubmit:value=>call('submit',{value,n:s.n,turn:s.turn}),
+  onSubmit:value=>{editing=null;return call('submit',{value,n:s.n,turn:s.turn})},
   onStart:()=>call('relobby')
  })
  updateGameClock(getClockLeft(),s)
@@ -77,7 +83,7 @@ for(const action of ['join','create'])$('#'+action).onclick=()=>{
  const name=requireName(),code=$('#code').value.trim().toUpperCase()
  if(!name){error.textContent='ตั้งชื่อก่อนเข้าเล่น';return}
  if(action==='join'&&code.length!==6){error.textContent='รหัสห้องต้องมี 6 ตัว';return}
- call(action,{name,code,topic:$('#topic').value,avatar:getAvatar()})
+ call(action,{name,code,topic:$('#topic').value,avatar:getAvatar(),...(action==='create'?{cats:getCreateCats()}:{})})
 }
 $('#leave').onclick=async()=>{
  if(leaving||!room||!window.confirm('ออกจากห้องหรือไม่? หากเริ่มเกมแล้วจะกลับเข้าห้องนี้ไม่ได้'))return
@@ -86,6 +92,7 @@ $('#leave').onclick=async()=>{
  finally{leaving=false}
 }
 initLobbyShell()
+play.addEventListener("click",e=>{if(e.target.closest("[data-edit-answer]")&&state?.phase==="answer"){editing=state.room+":"+state.n;render(state)}})
 $("#m3-lb-tab").onclick=()=>document.getElementById("btn-scoreboard-top")?.click()
 initHome()
 initGameShell()
@@ -97,6 +104,6 @@ setInterval(()=>{
  const left=getClockLeft()
  clock.hidden=left===null
  clock.textContent=left+' วิ'
- updateGameClock(left,state)
+ updateGameClock(left,view(state))
  if(!busy&&Date.now()-last>(left===0?700:10000))call()
 },150)

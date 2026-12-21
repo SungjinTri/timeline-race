@@ -60,17 +60,9 @@
     <button type="button" class="m3-back" data-go-view="menu">← กลับเมนู</button>
     <div class="m3-panel m3-narrow">
       <h2>สร้างห้อง</h2>
-      <div class="m3-label" id="topic-label">เลือกหมวดการ์ด</div>
-      <div class="m3-cats" role="group" aria-labelledby="topic-label">
-        <button type="button" class="m3-cat lobby-topic-pill is-active" data-topic-pill="all" aria-pressed="true"><span class="m3-ck">✓</span><span class="m3-cat-ic">🌏</span><span><b>ไทยและโลก</b><small>สุ่มจากการ์ดทั้งหมด</small></span></button>
-        <button type="button" class="m3-cat lobby-topic-pill" data-topic-pill="thai" aria-pressed="false"><span class="m3-ck">✓</span><span class="m3-cat-ic">🛕</span><span><b>ไทย</b><small>เหตุการณ์สำคัญของไทย</small></span></button>
-        <button type="button" class="m3-cat lobby-topic-pill" data-topic-pill="world" aria-pressed="false"><span class="m3-ck">✓</span><span class="m3-cat-ic">🌍</span><span><b>โลก</b><small>เหตุการณ์ทั่วโลก</small></span></button>
-      </div>
-      <select id="topic" class="lobby-select-sr" aria-labelledby="topic-label" tabindex="-1">
-        <option value="all">ไทยและโลก</option>
-        <option value="thai">ไทย</option>
-        <option value="world">โลก</option>
-      </select>
+      <div class="m3-label" id="topic-label">เลือกหมวดการ์ด (เลือกได้หลายหมวด)</div>
+      <div class="m3-cats" role="group" aria-labelledby="topic-label" data-create-cats></div>
+      <select id="topic" class="lobby-select-sr" tabindex="-1" aria-hidden="true"><option value="all">all</option></select>
       <p class="m3-hint">เปลี่ยนหมวดได้อีกในห้องรอ · เริ่มได้เมื่อมีอย่างน้อย 2 คน</p>
       <div class="m3-row m3-row--end"><button type="button" id="create" class="m3-btn">สร้างห้อง →</button></div>
     </div>

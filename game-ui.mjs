@@ -351,6 +351,18 @@ export function updateGameClock(left, s) {
 
   const tickKey = roundKey(s)
   window.__raceState = s
+  const online = (s.players || []).filter(p => p.online !== false)
+  const allIn = s.phase === 'answer' && online.length > 0 && online.every(p => p.sent)
+  let cd = document.getElementById('m3-countdown')
+  if (allIn && clamped > 0 && clamped <= 3) {
+    if (!cd) { cd = document.createElement('div'); cd.id = 'm3-countdown'; cd.className = 'm3-countdown'; document.body.append(cd) }
+    if (cd.dataset.n !== String(clamped)) {
+      cd.dataset.n = String(clamped)
+      cd.innerHTML = '<small>ทุกคนส่งแล้ว เฉลยใน</small><b>' + clamped + '</b>'
+      cd.classList.remove('is-pop'); void cd.offsetWidth; cd.classList.add('is-pop')
+      audio()?.timerLow(clamped)
+    }
+  } else if (cd) cd.remove()
   if (isActiveTurn && clamped <= 1 && draftKey === tickKey && autoSentKey !== tickKey) {
     const btn = document.querySelector('#btn-yg-submit, #btn-submit-order, #btn-submit-ranges')
     if (btn && !btn.disabled) { autoSentKey = tickKey; btn.click() }
@@ -519,7 +531,7 @@ function patchSubmittedIndicators(container, s) {
     const remain = Math.max(0, s.players.length - (s.count || 0))
     waitCountLabel.textContent =
       remain === 0
-        ? 'ส่งครบทุกคนแล้ว! กำลังเปิดเฉลย...'
+        ? 'ส่งครบทุกคนแล้ว! เฉลยใน 3 วิ...'
         : 'ส่งแล้ว ' + (s.count || 0) + ' / ' + s.players.length + ' คน (รออีก ' + remain + ' คน)'
   }
 }
@@ -1316,15 +1328,16 @@ function renderSentWaitingScreen(parent, s) {
         '<p class="sent-hero-sub">' +
           (saved
             ? 'คำตอบของคุณที่ล็อกไว้: <strong>' + escapeHtml(formatAnswerPreview(saved.mode, saved.value)) + '</strong>'
-            : 'ระบบล็อกคำตอบของคุณสำหรับรอบนี้แล้ว เมื่อทุกคนส่งครบหรือหมดเวลาจะเปิดเฉลยทันที') +
+            : 'ระบบรับคำตอบของคุณแล้ว แก้ได้จนกว่าจะหมดเวลา') +
         '</p>' +
       '</div>' +
+      '<button type="button" class="btn btn-ghost m3-edit-btn" data-edit-answer>✏️ แก้คำตอบ</button>' +
     '</div>' +
     '<div class="sent-progress-wrap">' +
       '<div class="sent-progress-head">' +
         '<strong data-wait-count-label>' +
           (remain === 0
-            ? 'ส่งครบทุกคนแล้ว! กำลังเปิดเฉลย...'
+            ? 'ส่งครบทุกคนแล้ว! เฉลยใน 3 วิ...'
             : 'ส่งแล้ว ' + done + ' / ' + total + ' คน (รออีก ' + remain + ' คน)') +
         '</strong>' +
         renderSubmittedPillHtml(s) +

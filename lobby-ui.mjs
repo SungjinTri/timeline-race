@@ -4,6 +4,7 @@
    ========================================================================== */
 
 import { avatarOf, pieceHtml } from './avatars.mjs'
+import { CATS, ALL_CATS, catButtonsHtml, toggleCat } from './cats.mjs'
 
 const MIN_PLAYERS = 2
 const MAX_PLAYERS = 8
@@ -266,7 +267,7 @@ function buildLobbySignature(s) {
     .sort((a, b) => (a.seat ?? 0) - (b.seat ?? 0))
     .map(p => [p.seat, p.name, p.host ? 1 : 0, p.online ? 1 : 0, p.avatar || ''].join(':'))
     .join('|')
-  return [s.code, s.topic ?? '', s.me, s.n, playersSig].join('#')
+  return [s.code, s.topic ?? '', (s.cats || []).join(','), s.me, s.n, playersSig].join('#')
 }
 
 function el(tag, className, text) {
@@ -328,10 +329,8 @@ export function renderLobbyRoom(container, s, { onStart, onSettings }) {
   if (mePlayer) {
     leftTags.append(el('span', 'lobby-pill lobby-pill--me', 'คุณ: ' + mePlayer.name))
   }
-  const topicInfo = s.topic && TOPIC_META[s.topic] ? TOPIC_META[s.topic] : null
-  if (topicInfo) {
-    leftTags.append(el('span', 'lobby-pill ' + topicInfo.cls, topicInfo.icon + ' หมวด' + topicInfo.label))
-  }
+  const roomCats = Array.isArray(s.cats) && s.cats.length ? s.cats : ALL_CATS
+  leftTags.append(el('span', 'lobby-pill lobby-topic-all', roomCats.length === ALL_CATS.length ? 'ทุกหมวด' : CATS.filter(c => roomCats.includes(c.key)).map(c => c.icon).join(' ') + ' ' + roomCats.length + ' หมวด'))
   topMeta.append(leftTags)
 
   const countPill = el(
@@ -532,42 +531,29 @@ export function renderLobbyRoom(container, s, { onStart, onSettings }) {
   }
   root.append(actionCard)
 
-  /* 4. Compact Era & Route Preview Footer */
-  const preview = el('div', 'lobby-era-preview')
-  preview.append(
-    el('span', 'lobby-era-chip lobby-era-chip--1', '1–10 ยุครุ่งอรุณ'),
-    el('span', 'lobby-era-chip lobby-era-chip--2', '11–20 ยุคสำรวจ'),
-    el('span', 'lobby-era-chip lobby-era-chip--3', '21–30 ยุคประดิษฐ์'),
-    el('span', 'lobby-era-chip lobby-era-chip--4', '31–39 ยุคเชื่อมต่อ'),
-    el('span', 'lobby-era-chip lobby-era-chip--duel', '⚔ ช่อง 20 & 30 ดวลพิเศษ')
-  )
-  root.append(preview)
 
   container.append(root)
 }
 
-/* Room settings: host changes the card topic without leaving the room */
+/* Room settings: host picks any mix of categories without leaving the room */
 function renderSettingsCard(s, isHost, onSettings) {
+  let current = Array.isArray(s.cats) && s.cats.length ? [...s.cats] : [...ALL_CATS]
   const card = el('div', 'lobby-card m3-settings-card')
   const head = el('div', 'm3-settings-head')
   head.append(el('h2', 'lobby-section-title', '⚙️ ตั้งค่าห้อง'), el('span', 'm3-hint', isHost ? 'คุณเป็นโฮสต์ แก้ได้' : 'เฉพาะโฮสต์แก้ได้'))
   card.append(head)
-  card.append(el('div', 'm3-label', 'หมวดการ์ด'))
-  const opts = [['all', '🌏', 'ไทยและโลก', 'สุ่มจากการ์ดทั้งหมด'], ['thai', '🛕', 'ไทย', 'เหตุการณ์สำคัญของไทย'], ['world', '🌍', 'โลก', 'เหตุการณ์ทั่วโลก']]
+  card.append(el('div', 'm3-label', 'หมวดการ์ด (เลือกได้หลายหมวด อย่างน้อย 1)'))
   const box = el('div', 'm3-cats')
-  for (const [key, icon, label, sub] of opts) {
-    const b = el('button', 'm3-cat' + (s.topic === key ? ' is-active' : ''))
-    b.type = 'button'
-    b.disabled = !isHost
-    b.innerHTML = '<span class="m3-ck">✓</span><span class="m3-cat-ic">' + icon + '</span><span><b>' + label + '</b><small>' + sub + '</small></span>'
-    b.onclick = () => {
-      if (!isHost || s.topic === key) return
-      audio()?.uiClick()
-      for (const x of box.children) x.classList.remove('is-active')
-      b.classList.add('is-active')
-      onSettings?.(key)
-    }
-    box.append(b)
+  box.innerHTML = catButtonsHtml(current, !isHost)
+  box.onclick = e => {
+    const b = e.target.closest('[data-cat]')
+    if (!b || !isHost) return
+    const next = toggleCat(current, b.dataset.cat)
+    if (!next) return
+    current = next
+    audio()?.uiClick()
+    box.innerHTML = catButtonsHtml(current, false)
+    onSettings?.(current)
   }
   card.append(box)
   card.append(el('p', 'm3-hint', 'จบเกมแล้ว ปุ่ม "กลับห้องรอ" จะพาทุกคนกลับมาหน้านี้ เปลี่ยนหมวดแล้วเริ่มใหม่ได้เลย'))
